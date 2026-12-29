@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<meta name="description" content="Cole a lista do grupo e sorteie os times. Sem ninguém escolher ninguém.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%230b1120'/%3E%3Cg fill='none' stroke='%23a3e635' stroke-width='1.6' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.4'/%3E%3Cpath d='M12 7.4 15.3 9.8 14 13.6H10L8.7 9.8Z'/%3E%3Cpath d='M12 7.4V3.6M15.3 9.8l3.6-1.2M14 13.6l2.2 3.1M10 13.6l-2.2 3.1M8.7 9.8 5.1 8.6'/%3E%3C/g%3E%3C/svg%3E">
+<title>Sorteio de Times</title>
+<style>
+  :root{
+    --bg:#0b1120; --surface:#131d33; --surface-2:#1a2743; --line:#27375c;
+    --line-soft:#1f2d4d; --ink:#eef2fb; --muted:#8b9cc0; --muted-2:#5f739a;
+    --accent:#a3e635; --accent-ink:#13200a; --danger:#f87171;
+    --t1:#ef4444; --t2:#3b82f6;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;padding:0 0 96px;min-height:100dvh;
+    background:
+      radial-gradient(1000px 460px at 50% -8%,#1b2b4d 0%,transparent 62%),
+      var(--bg);
+    color:var(--ink);
+    font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:780px;margin:0 auto;padding:0 15px}
+
+  /* ---------- cabeçalho ---------- */
+  .top{display:flex;align-items:center;gap:13px;padding:22px 0 20px}
+  .crest{width:46px;height:46px;flex:0 0 auto;border-radius:50%;background:var(--surface);
+    border:2.5px solid var(--accent);display:grid;place-items:center;box-shadow:var(--shadow)}
+  .crest svg{width:26px;height:26px}
+  .top h1{margin:0;font-size:20px;letter-spacing:-.3px;font-weight:700}
+  .top p{margin:1px 0 0;color:var(--muted);font-size:13px}
+
+  /* ---------- cartões ---------- */
+  .card{background:var(--surface);border:1px solid var(--line-soft);border-radius:16px;
+    padding:16px;margin-bottom:13px;box-shadow:var(--shadow)}
+  .card>h2{display:flex;align-items:center;gap:9px;margin:0 0 13px;font-size:12px;
+    letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .step{width:20px;height:20px;border-radius:50%;background:var(--surface-2);color:var(--muted);
+    display:grid;place-items:center;font-size:11px;letter-spacing:0;flex:0 0 auto;
+    border:1px solid var(--line)}
+  .step.done{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .pill{margin-left:auto;font-size:12px;letter-spacing:0;text-transform:none;
+    color:var(--accent);font-weight:700}
+
+  textarea,input[type=text],input[type=number]{
+    width:100%;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);
+    border-radius:11px;padding:12px;font:inherit;outline:none;transition:border-color .15s}
+  textarea{min-height:124px;resize:vertical;line-height:1.5;font-size:15px}
+  textarea:focus,input:focus{border-color:var(--accent)}
+  ::placeholder{color:#60739a}
+
+  .row{display:flex;gap:9px;flex-wrap:wrap}
+  button{font:inherit;font-weight:600;cursor:pointer;border-radius:11px;border:1px solid var(--line);
+    background:var(--surface-2);color:var(--ink);padding:12px 15px;
+    transition:background .15s,border-color .15s,transform .08s,opacity .15s}
+  button:hover:not(:disabled){border-color:var(--accent)}
+  button:active:not(:disabled){transform:translateY(1px)}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  button.primary:hover:not(:disabled){filter:brightness(1.07)}
+  button.quiet{background:transparent;color:var(--muted);border-color:transparent;padding:9px 11px;font-size:13px}
+  button.quiet:hover{color:var(--ink)}
+  button:disabled{opacity:.38;cursor:not-allowed}
+  .big{width:100%;padding:17px;font-size:17px;letter-spacing:.01em}
+
+  .hint{color:var(--muted);font-size:12.5px;margin:10px 0 0;line-height:1.6}
+  .hint b{color:#cdd8ef;font-weight:600}
+
+  /* ---------- lista de jogadores ---------- */
+  ul.players{list-style:none;margin:0;padding:0;max-height:min(52vh,460px);overflow-y:auto;overscroll-behavior:contain}
+  ul.players li{display:flex;align-items:center;gap:9px;padding:8px;border-radius:10px;min-height:44px}
+  ul.players li.pl:nth-of-type(odd){background:rgba(255,255,255,.022)}
+  .idx{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px;width:19px;flex:0 0 auto}
+  .pname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    cursor:text;padding:3px 0;border-bottom:1px dashed transparent}
+  .pname:hover{border-bottom-color:var(--line)}
+  .pname input{padding:5px 8px;font-size:15px;border-radius:8px}
+  .gk{font-size:10.5px;font-weight:700;letter-spacing:.06em;border:1px solid var(--line);
+    background:transparent;color:var(--muted);border-radius:8px;padding:6px 8px;flex:0 0 auto}
+  .gk.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .rm{flex:0 0 auto;background:transparent;border:0;color:#5c6e94;padding:5px 8px;
+    font-size:19px;line-height:1}
+  .rm:hover{color:var(--danger)}
+  li.hdr{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+    font-weight:700;padding:12px 8px 3px;min-height:0}
+  li.none{color:var(--muted);font-size:14px;justify-content:center;padding:26px 10px}
+
+  details.skip{margin-top:12px;border-top:1px solid var(--line-soft);padding-top:11px}
+  details.skip summary{color:var(--muted);font-size:12.5px;cursor:pointer;list-style:none;
+    display:flex;align-items:center;gap:6px}
+  details.skip summary::-webkit-details-marker{display:none}
+  details.skip summary::before{content:'';width:0;height:0;border:4px solid transparent;
+    border-left-color:var(--muted);transition:transform .15s}
+  details.skip[open] summary::before{transform:rotate(90deg) translateX(-2px)}
+  details.skip pre{color:var(--muted);font-size:12px;margin:9px 0 0;line-height:1.75;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+
+  /* ---------- config ---------- */
+  .cfg{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+  .cfg label,.cfglabel{font-size:14px;color:var(--muted)}
+  .cfglabel{display:block;margin-bottom:9px}
+  .stepper{display:flex;align-items:center;background:var(--surface-2);border:1px solid var(--line);
+    border-radius:11px;overflow:hidden}
+  .stepper button{background:transparent;border:0;border-radius:0;padding:10px 15px;font-size:18px;
+    line-height:1;color:var(--ink)}
+  .stepper button:hover:not(:disabled){background:rgba(255,255,255,.06)}
+  .stepper span{min-width:34px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .split{flex:1 1 100%;color:var(--muted);font-size:12.5px;margin:0}
+
+  /* ---------- times ---------- */
+  .teams{display:grid;gap:13px;grid-template-columns:1fr;margin:0 0 4px}
+  @media(min-width:600px){.teams{grid-template-columns:1fr 1fr}}
+  .team{--tc:#8b9cc0;  /* fallback: o JS sobrescreve com a cor do time */
+    background:var(--surface);border:1px solid var(--line-soft);border-radius:16px;
+    overflow:hidden;box-shadow:var(--shadow);transition:border-color .15s,background .15s}
+  .team.target{cursor:pointer}
+  .team.target:hover{border-color:var(--tc)}
+  .th{display:flex;align-items:center;gap:10px;padding:13px 15px;
+    background:linear-gradient(90deg,color-mix(in srgb,var(--tc) 17%,transparent),transparent)}
+  .th .dot{width:11px;height:11px;border-radius:50%;background:var(--tc);flex:0 0 auto;
+    box-shadow:0 0 0 3px color-mix(in srgb,var(--tc) 22%,transparent)}
+  .th strong{font-size:16px;color:var(--tc);letter-spacing:.02em;flex:1 1 auto}
+  .th span{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+  .team ol{list-style:none;margin:0;padding:6px 10px 12px;counter-reset:n}
+  .team ol li{counter-increment:n;display:flex;gap:10px;align-items:center;font-size:15px;
+    padding:8px 7px;border-radius:9px;cursor:pointer;min-height:40px;transition:background .12s}
+  .team ol li:hover{background:rgba(255,255,255,.04)}
+  .team ol li::before{content:counter(n);color:var(--muted);font-size:11px;width:13px;
+    flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .team ol li.keeper{border-bottom:1px solid var(--line-soft);margin-bottom:3px;padding-bottom:10px}
+  .team ol li.keeper{counter-increment:none}   /* senao a linha comecaria no 2 */
+  .team ol li.keeper::before{content:'';width:13px}
+  .team ol li.picked{background:color-mix(in srgb,var(--tc) 26%,transparent);
+    box-shadow:inset 0 0 0 1px var(--tc)}
+  .team ol li .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag{font-size:10px;font-weight:700;background:var(--tc);color:#0b1120;border-radius:5px;
+    padding:3px 6px;letter-spacing:.05em;flex:0 0 auto}
+  .tag.sub{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .benchhead{display:flex;align-items:center;gap:8px;margin:2px 10px 0;padding:9px 7px 0;
+    border-top:1px dashed var(--line);font-size:10px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--muted);font-weight:700}
+  .team ol li.sub .nm{color:var(--muted)}
+  .team ol.benchlist{padding-top:2px}
+  .team ol.benchlist li::before{content:'';width:13px}
+
+  .seed{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--muted);
+    font-size:12px;margin:14px 0 0;flex-wrap:wrap}
+  .seed .seednote{flex:1 1 100%;text-align:center;font-size:11.5px;color:#6f82a8}
+  .seed code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#b9c6e3;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:7px;padding:3px 8px;
+    letter-spacing:.08em}
+
+  .toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+  .toolbar button{flex:1 1 140px}
+
+  /* ---------- barra de troca ---------- */
+  .swapbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%) translateY(90px);
+    width:min(520px,calc(100% - 26px));
+    background:var(--surface-2);border:1px solid var(--accent);border-radius:14px;
+    padding:11px 13px;display:flex;align-items:center;gap:11px;z-index:40;
+    box-shadow:0 10px 40px -10px rgba(0,0,0,.8);transition:transform .2s}
+  .swapbar.show{transform:translateX(-50%) translateY(0)}
+  .swapbar[hidden]{display:none}  /* display:flex acima anula o atributo hidden sozinho */
+  .toast[hidden]{display:none}
+  .swapbar p{margin:0;font-size:13px;color:var(--muted);line-height:1.35;flex:1 1 auto;min-width:0}
+  .swapbar p b{color:var(--ink);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .swapbar button{padding:8px 12px;font-size:13px;flex:0 0 auto}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);
+    background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:14px;
+    padding:11px 19px;border-radius:999px;opacity:0;pointer-events:none;transition:.22s;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+
+  /* ---------- navegação ---------- */
+  .nav{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line-soft);
+    border-radius:13px;padding:5px;margin:0 0 15px;box-shadow:var(--shadow)}
+  .nav button{flex:1 1 0;background:transparent;border:0;border-radius:9px;padding:11px 10px;
+    color:var(--muted);font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .nav button svg{width:17px;height:17px;flex:0 0 auto}
+  .nav button:hover{color:var(--ink)}
+  .nav button[aria-selected=true]{background:var(--surface-2);color:var(--ink);
+    box-shadow:inset 0 0 0 1px var(--line)}
+  .nav button[aria-selected=true] svg{stroke:var(--accent)}
+  .view[hidden]{display:none}
+
+  /* ---------- cronômetro ---------- */
+  .clockwrap{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 2px}
+  .dial{position:relative;width:min(300px,78vw);aspect-ratio:1}
+  .dial svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+  .dial .track{stroke:var(--surface-2);fill:none}
+  .dial .bar{stroke:var(--accent);fill:none;stroke-linecap:round;
+    transition:stroke .4s linear}
+  .dial.warn .bar{stroke:#fbbf24}
+  .dial.over .bar{stroke:var(--t1)}
+  .dial .mid{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:2px}
+  .bigclock{font-size:clamp(44px,15vw,62px);font-weight:700;letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;line-height:1;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .dial.warn .bigclock{color:#fbbf24}
+  .dial.over .bigclock{color:var(--t1)}
+  .clocklabel{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+    font-weight:700}
+
+  .presets{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:4px 0 0}
+  .presets button{padding:9px 15px;font-size:14px;border-radius:999px;min-width:56px}
+  .presets button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);
+    border-color:var(--accent)}
+  .clockbtns{display:flex;gap:9px;width:100%;margin-top:14px}
+  .clockbtns button{flex:1 1 0;padding:16px;font-size:16px}
+
+  /* faixa de alarme no topo */
+  .alarm{position:fixed;top:0;left:0;right:0;z-index:60;background:var(--t1);color:#fff;
+    display:flex;align-items:center;gap:12px;padding:14px 15px;
+    box-shadow:0 8px 30px -8px rgba(0,0,0,.8);transform:translateY(-110%);
+    transition:transform .25s}
+  .alarm.show{transform:translateY(0)}
+  .alarm strong{flex:1 1 auto;font-size:16px;letter-spacing:.02em}
+  .alarm button{background:#fff;color:#7f1d1d;border-color:#fff;padding:10px 16px;font-size:14px;
+    flex:0 0 auto}
+  .alarm[hidden]{display:none}
+  @keyframes flash{0%,100%{background:var(--t1)}50%{background:#b91c1c}}
+  .alarm.show{animation:flash 1s steps(1) infinite}
+  @media (prefers-reduced-motion: reduce){ .alarm.show{animation:none} }
+  body.alarming{padding-top:60px}
+
+  footer{text-align:center;color:#4d5f82;font-size:11.5px;padding:26px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="crest" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#a3e635" stroke-width="1.7" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9.2"/><path d="M12 7.1 15.6 9.7 14.2 13.9H9.8L8.4 9.7Z"/>
+        <path d="M12 7.1V2.9M15.6 9.7l4-1.3M14.2 13.9l2.5 3.4M9.8 13.9l-2.5 3.4M8.4 9.7l-4-1.3"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Sorteio de Times</h1>
+      <p>Cola a lista do grupo e sorteia</p>
+    </div>
+  </header>
+
+
+  <nav class="nav" role="tablist" aria-label="Seções">
+    <button type="button" role="tab" id="tabTimes" aria-selected="true" aria-controls="viewTimes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+        <circle cx="9" cy="8" r="3"/><path d="M3.5 19c0-3 2.4-5 5.5-5s5.5 2 5.5 5"/>
+        <path d="M16.5 7.2a2.8 2.8 0 0 1 0 5.6M18 19c0-2.2-1-3.9-2.6-4.6"/>
+      </svg>Times</button>
+    <button type="button" role="tab" id="tabTempo" aria-selected="false" aria-controls="viewTempo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+        <circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.6v4.2l2.6 1.6M9.4 2.8h5.2M12 2.8v3.2"/>
+      </svg>Tempo</button>
+  </nav>
+
+<div class="view" id="viewTimes" role="tabpanel" aria-labelledby="tabTimes">
+
+  <!-- 1. lista -->
+  <section class="card" id="cardPaste">
+    <h2><i class="step" id="st1">1</i> Lista do grupo
+      <button class="quiet pill" id="btnToggle" type="button" hidden>Trocar lista</button>
+    </h2>
+    <div id="pasteBody">
+      <textarea id="paste" spellcheck="false" placeholder="Cola a mensagem inteira do grupo, do jeito que ela vem, com emoji, horário, local e tudo"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="btnRead" type="button" style="flex:1 1 auto">Ler lista</button>
+        <button class="quiet" id="btnClearPaste" type="button">Limpar</button>
+      </div>
+      <p class="hint">Reconhece as seções <b>Goleiros</b>, <b>Atletas de Linha</b>, <b>Suplentes</b> e <b>Fora</b>. Quem estiver em Fora não entra no sorteio, e horário, local e avisos são descartados.</p>
+    </div>
+  </section>
+
+  <!-- 2. jogadores -->
+  <section class="card">
+    <h2><i class="step" id="st2">2</i> Jogadores <span class="pill" id="count">0</span></h2>
+    <ul class="players" id="list"></ul>
+    <form id="formAdd" class="row" style="margin-top:11px" autocomplete="off">
+      <input type="text" id="single" maxlength="40" placeholder="Adicionar quem chegou depois" style="flex:1 1 60%">
+      <button class="primary" type="submit" aria-label="Adicionar jogador">Adicionar</button>
+    </form>
+    <div class="row" style="margin-top:6px">
+      <button class="quiet" id="btnClearAll" type="button">Apagar todos</button>
+    </div>
+    <details class="skip" id="skipBox" hidden>
+      <summary id="skipSum"></summary>
+      <pre id="skipList"></pre>
+    </details>
+  </section>
+
+  <!-- 3. sorteio -->
+  <section class="card">
+    <h2><i class="step" id="st3">3</i> Sortear</h2>
+    <div class="cfg">
+      <label for="dec">Quantos times</label>
+      <div class="stepper">
+        <button type="button" id="dec" aria-label="Menos times">−</button>
+        <span id="nTeams">2</span>
+        <button type="button" id="inc" aria-label="Mais times">+</button>
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <label class="cfglabel" for="lineUp">Jogam na linha por time</label>
+      <div class="presets" id="lineUp" role="group" aria-label="Jogadores na linha por time" style="justify-content:flex-start">
+        <button type="button" data-n="0" aria-pressed="true">Todos</button>
+        <button type="button" data-n="3">3</button>
+        <button type="button" data-n="4">4</button>
+        <button type="button" data-n="5">5</button>
+        <button type="button" data-n="6">6</button>
+        <button type="button" data-n="7">7</button>
+      </div>
+      <p class="split" id="split" style="margin-top:10px"></p>
+    </div>
+    <div style="margin-top:14px">
+      <button class="primary big" id="btnDraw" type="button">Sortear times</button>
+    </div>
+  </section>
+
+  <div id="result"></div>
+
+
+</div><!-- /viewTimes -->
+
+<div class="view" id="viewTempo" role="tabpanel" aria-labelledby="tabTempo" hidden>
+  <section class="card">
+    <h2>Tempo de jogo</h2>
+    <div class="clockwrap">
+      <div class="dial" id="dial">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="track" cx="60" cy="60" r="52" stroke-width="7"/>
+          <circle class="bar" id="bar" cx="60" cy="60" r="52" stroke-width="7"
+                  stroke-dasharray="326.73" stroke-dashoffset="0"/>
+        </svg>
+        <div class="mid">
+          <div class="bigclock" id="clock" role="timer" aria-live="off">10:00</div>
+          <div class="clocklabel" id="clockState">pronto</div>
+        </div>
+      </div>
+
+      <div class="presets" id="presets" role="group" aria-label="Minutos por partida">
+        <button type="button" data-min="5">5 min</button>
+        <button type="button" data-min="7">7 min</button>
+        <button type="button" data-min="10" aria-pressed="true">10 min</button>
+        <button type="button" data-min="12">12 min</button>
+        <button type="button" data-min="15">15 min</button>
+      </div>
+
+      <div class="clockbtns">
+        <button type="button" class="primary" id="btnPlay">Começar</button>
+        <button type="button" id="btnReset">Zerar</button>
+      </div>
+    </div>
+    <p class="hint" style="text-align:center">O tempo corre pelo relógio do aparelho, então continua certo mesmo com a tela apagada ou o app em segundo plano. Quando acaba, toca o alarme e a tela avisa no topo.</p>
+  </section>
+
+  <section class="card">
+    <h2>Som</h2>
+    <div class="row">
+      <button type="button" id="btnSound" aria-pressed="true" style="flex:1 1 auto">Alarme ligado</button>
+      <button type="button" id="btnTest" style="flex:0 0 auto">Testar</button>
+    </div>
+    <p class="hint">Toca o teste uma vez antes do jogo. No celular o som só é liberado depois que tu toca na tela, e o teste já faz essa liberação.</p>
+  </section>
+</div><!-- /viewTempo -->
+
+  <footer>Sorteio feito no teu aparelho, com gerador aleatório do navegador</footer>
+</div>
+
+<div class="alarm" id="alarm" hidden role="alert">
+  <strong id="alarmText">Acabou o tempo. Pode trocar.</strong>
+  <button type="button" id="btnStopAlarm">Parar</button>
+</div>
+<div class="swapbar" id="swapbar" hidden>
+  <p><b id="swapName"></b>Toque em outro jogador, ou num time</p>
+  <button type="button" id="swapCancel">Cancelar</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* core.js — lógica pura do sorteio. Sem DOM, para poder ser testada no Node.
+   O mesmo arquivo é injetado no index.html pelo build.js, então o que
+   roda no navegador é exatamente o que passou nos testes. */
+
+const Core = (() => {
+  'use strict';
+
+  /* ===================== ALEATORIEDADE ===================== */
+
+  /* PRNG determinístico (mulberry32). Usar semente permite:
+     1. provar que o sorteio não foi manipulado — mesma semente + mesma lista = mesmo resultado;
+     2. testar a distribuição de forma reprodutível.
+     A semente em si vem do crypto do navegador, então o resultado é imprevisível. */
+  function mulberry32(seed){
+    let a = seed >>> 0;
+    return function(){
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function randomSeed(){
+    const c = (typeof globalThis !== 'undefined') && globalThis.crypto;
+    if (c && c.getRandomValues){
+      const b = new Uint32Array(1); c.getRandomValues(b); return b[0];
+    }
+    return (Math.random() * 0xFFFFFFFF) >>> 0;
+  }
+
+  const seedToCode = s => (s >>> 0).toString(36).toUpperCase().padStart(7,'0');
+  const codeToSeed = c => {
+    const n = parseInt(String(c).trim(), 36);
+    return Number.isFinite(n) ? (n >>> 0) : null;
+  };
+
+  /* Fisher-Yates. Não usar sort(() => Math.random()-0.5): é enviesado
+     e o resultado depende do algoritmo de ordenação do motor. */
+  function shuffle(arr, next){
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(next() * (i + 1));
+      const k = j > i ? i : j;                 // guarda contra next() === 1
+      [a[i], a[k]] = [a[k], a[i]];
+    }
+    return a;
+  }
+
+  /* ===================== PARSER ===================== */
+
+  /* A mensagem do grupo não é uma lista de linhas soltas: tem cabeçalhos
+     de seção que valem para as linhas abaixo. Sem máquina de estado,
+     "Fora:" seguido de nomes escala justamente quem avisou que não vai. */
+  const SECTIONS = [
+    { type:'gk',    re:/\b(goleir[oa]s?|gks?|gol)\b/i },
+    { type:'out',   re:/\b(fora|desistiu?|desist[êe]ncias?|cancel\w*|cortad\w*|lesionad\w*|machucad\w*|ausentes?)\b/i },
+    { type:'bench', re:/\b(suplentes?|reservas?|espera|fila)\b/i },
+    { type:'line',  re:/\b(atletas?|linha|jogadores?|confirmad\w*|presen[çc]a|lista|bid)\b/i },
+  ];
+  const FILLER = /^(de|do|da|dos|das|e|em|por|a|o|os|as|na|no|ordem|chegada|hoje|para|pra)$/i;
+  const META   = /^(hor[áa]rio|hora|local|data|dia|valor|pre[çc]o|pix|endere[çc]o|quadra|campo|chave|pagamento|obs|aviso|regra|mensalidade|taxa)\b\s*:/i;
+  const GK_TAG = /[\(\[\-\u2013]?\s*\b(gk|goleir[oa]|gol)\b\s*[\)\]]?\s*$/i;
+
+  const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{E0020}-\u{E007F}]/gu;
+  const MARKER = /^(\s*[\-\u2013\u2014•*·>~]+\s*|\s*\d{1,2}\s*[\.\)\-\u2013:º°]\s*|\s*\d{1,2}\s+)/;
+
+  /* Tira emoji, bullet e numeração. Devolve o texto limpo e se a linha
+     vinha marcada como item de lista (isso relaxa heurísticas depois). */
+  function strip(raw){
+    let s = String(raw).replace(EMOJI, ' ').replace(/\s+/g,' ').trim();
+    let marked = false;
+    let prev;
+    do { prev = s; s = s.replace(MARKER, m => { marked = true; return ''; }); } while (s !== prev && s);
+    s = s.replace(/^[\-\u2013\u2014•*·_\s]+|[\-\u2013\u2014•*·_\s]+$/g,'').trim();
+    return { text: s, marked };
+  }
+
+  /* Detecta cabeçalho de seção. Aceita "Fora: Cauã", devolvendo o resto. */
+  function headerOf(text){
+    const m = text.match(/^([^:]{1,45}):\s*(.*)$/);
+    const head = m ? m[1] : text;
+    const rest = m ? m[2].trim() : '';
+    for (const sec of SECTIONS){
+      if (!sec.re.test(head)) continue;
+      const words = head.replace(/[^\p{L}\s]/gu,' ').trim().split(/\s+/).filter(Boolean);
+      if (!words.length) continue;
+      // só é cabeçalho se toda palavra for palavra-chave de seção ou conectivo
+      const ok = words.every(w => FILLER.test(w) || SECTIONS.some(x => x.re.test(w)));
+      if (ok) return { type: sec.type, rest, hadColon: !!m };
+    }
+    return null;
+  }
+
+  /* Decide se a linha é ruído e não nome de pessoa. */
+  function isJunk(s, marked){
+    if (!s || !/\p{L}/u.test(s)) return true;        // vazio, só número ou símbolo
+    if (META.test(s)) return true;                   // "Horário: 21:00"
+    if (/:\s*\S/.test(s)) return true;               // sobrou "coisa: coisa"
+    const words = s.split(/\s+/);
+    if (words.length >= 4) return true;              // frase, não nome
+    if (s.replace(/[^\p{L}\p{N}]/gu,'').length < 2) return true;  // "A", "x" (mas "P1" e "Jr" passam)
+    if (marked) return false;                        // item numerado é nome, mesmo gritado
+    if (words.length >= 2 && /[!?]$/.test(s)) return true;
+    if (words.length >= 2 && s === s.toLocaleUpperCase('pt-BR')) return true;   // AVISO EM CAIXA ALTA
+    return false;
+  }
+
+  const norm = s => String(s).toLowerCase().normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+
+  /* Devolve { players, skipped }. players = [{name, gk}] já sem duplicata. */
+  function parse(text){
+    const players = [], skipped = [], seen = new Set();
+    let section = 'line';                             // antes de qualquer cabeçalho
+
+    String(text).split(/\r?\n/).forEach(rawLine => {
+      if (!rawLine.trim()) return;
+      let { text:s, marked } = strip(rawLine);
+
+      const head = headerOf(s);
+      if (head){
+        section = head.type;
+        if (!head.rest){ if (s) skipped.push(s); return; }   // cabeçalho puro
+        const r = strip(head.rest); s = r.text; marked = marked || r.marked;
+      }
+
+      if (isJunk(s, marked)){ if (s) skipped.push(s); return; }
+
+      if (section === 'out'){ skipped.push(s + '  (fora)'); return; }
+
+      let gk = (section === 'gk');
+      if (GK_TAG.test(s)){ gk = true; s = s.replace(GK_TAG,'').trim(); }
+      if (!s || !/\p{L}/u.test(s)) return;
+
+      s = s.slice(0,40);
+      const key = norm(s);
+      if (!key || seen.has(key)){ skipped.push(s + '  (repetido)'); return; }
+      seen.add(key);
+      players.push({ name: s, gk });
+    });
+
+    return { players, skipped };
+  }
+
+  /* ===================== SORTEIO ===================== */
+
+  /* Goleiros primeiro, um por time. Sobra de goleiro vira jogador de linha.
+     O resto é embaralhado e distribuído em rodízio, o que mantém os times
+     com no máximo um jogador de diferença. */
+  const sizeOf  = t => t.line.length + (t.gk ? 1 : 0);   // quem está em campo
+  const benchOf = t => (t.bench || []).length;
+  const totalOf = t => sizeOf(t) + benchOf(t);
+
+  /* lineUp = quantos jogam na linha por time; o goleiro não entra nessa conta
+     e o que passar disso vira reserva DO PRÓPRIO TIME, que é quem marca o
+     tempo e entra depois. lineUp 0 ou nulo coloca todo mundo em campo. */
+  function draw(players, nTeams, seed, lineUp){
+    const n = Math.max(2, Math.min(12, nTeams | 0));
+    const next = mulberry32(seed);
+    const teams = Array.from({length:n}, () => ({ gk:null, line:[], bench:[] }));
+
+    /* Sorteia também QUAIS times recebem goleiro. Atribuir em ordem faria
+       com que, havendo menos goleiros que times, os últimos times nunca
+       tivessem goleiro. */
+    const gks = shuffle(players.filter(p => p.gk), next);
+    const ordem = shuffle(teams.map((_, i) => i), next);
+    gks.slice(0, n).forEach((p, k) => { teams[ordem[k]].gk = p; });
+
+    const pool = shuffle(players.filter(p => !p.gk).concat(gks.slice(n)), next);
+    const cap = Number.isFinite(lineUp) && lineUp > 0 ? Math.floor(lineUp) : null;
+
+    const menor = (campo, peso) => {
+      let best = 0;
+      for (let i = 1; i < n; i++) if (peso(teams[i]) < peso(teams[best])) best = i;
+      return best;
+    };
+
+    pool.forEach(p => {
+      if (cap === null){
+        /* Sem limite, cada jogador vai para o time mais vazio. Rodízio simples
+           (i % n) desequilibra quando há menos goleiros que times. */
+        teams[menor(0, sizeOf)].line.push(p);
+        return;
+      }
+      const i = menor(0, t => t.line.length);
+      if (teams[i].line.length < cap) teams[i].line.push(p);
+      else teams[menor(0, benchOf)].bench.push(p);
+    });
+
+    return teams;
+  }
+
+  /* ===================== EDIÇÃO MANUAL DOS TIMES ===================== */
+
+  /* Onde o jogador está: time, qual lista e a posição nela. */
+  function locate(teams, id){
+    for (let ti = 0; ti < teams.length; ti++){
+      if (teams[ti].gk && teams[ti].gk.id === id) return { ti, list:'gk', idx:0 };
+      const li = teams[ti].line.findIndex(p => p && p.id === id);
+      if (li >= 0) return { ti, list:'line', idx: li };
+      const bi = (teams[ti].bench || []).findIndex(p => p && p.id === id);
+      if (bi >= 0) return { ti, list:'bench', idx: bi };
+    }
+    return null;
+  }
+
+  const at = (teams, loc) => loc.list === 'gk'
+    ? teams[loc.ti].gk : teams[loc.ti][loc.list][loc.idx];
+
+  function setAt(teams, loc, p){
+    if (loc.list === 'gk') teams[loc.ti].gk = p;
+    else teams[loc.ti][loc.list][loc.idx] = p;
+  }
+
+  /* Troca dois jogadores de lugar, inclusive entre gol, linha e banco.
+     É o caso mais usado: o reserva entra no lugar de quem está em campo. */
+  function swap(teams, idA, idB){
+    if (idA === idB) return false;
+    const a = locate(teams, idA), b = locate(teams, idB);
+    if (!a || !b) return false;
+    const pa = at(teams, a), pb = at(teams, b);
+    setAt(teams, a, pb); setAt(teams, b, pa);
+    return true;
+  }
+
+  function removeAt(teams, loc){
+    if (loc.list === 'gk'){ teams[loc.ti].gk = null; return; }
+    teams[loc.ti][loc.list].splice(loc.idx, 1);
+  }
+
+  /* Move para outro time. Vai para o gol se o destino estiver sem goleiro e
+     o jogador for goleiro; senão entra na linha, ou no banco se a linha do
+     destino já estiver no tamanho combinado. */
+  function moveTo(teams, id, ti, lineUp){
+    if (ti < 0 || ti >= teams.length) return false;
+    const from = locate(teams, id);
+    if (!from || from.ti === ti) return false;
+    const p = at(teams, from);
+    removeAt(teams, from);
+    if (!teams[ti].bench) teams[ti].bench = [];
+    const cap = Number.isFinite(lineUp) && lineUp > 0 ? Math.floor(lineUp) : null;
+    if (!teams[ti].gk && p.gk) teams[ti].gk = p;
+    else if (cap !== null && teams[ti].line.length >= cap) teams[ti].bench.push(p);
+    else teams[ti].line.push(p);
+    return true;
+  }
+
+  /* Manda para o banco do próprio time, ou do banco de volta para a linha. */
+  function toggleBench(teams, id){
+    const loc = locate(teams, id);
+    if (!loc || loc.list === 'gk') return false;
+    const p = at(teams, loc);
+    removeAt(teams, loc);
+    const t = teams[loc.ti];
+    if (!t.bench) t.bench = [];
+    (loc.list === 'bench' ? t.line : t.bench).push(p);
+    return true;
+  }
+
+  const roster = teams => teams.flatMap(t =>
+    (t.gk ? [t.gk] : []).concat(t.line, t.bench || []));
+
+
+  /* ===================== CRONÔMETRO ===================== */
+
+  /* O restante NUNCA é acumulado de tick em tick: vem sempre da diferença
+     até um instante final guardado. Contar com setInterval atrasa, porque o
+     navegador segura os timers quando a tela apaga ou a aba vai pro fundo,
+     e o celular do reserva vive no bolso. Assim, ao voltar, o tempo está
+     certo mesmo que a página tenha ficado congelada. */
+
+  const MIN = 60000;
+
+  function newTimer(duration){
+    const d = Math.max(1000, duration | 0);
+    return { duration: d, endsAt: null, left: d, running: false };
+  }
+
+  /* O teto de duration também vale rodando: se o relógio do aparelho for
+     ajustado para trás (fuso, sincronização da operadora), sem o teto o
+     cronômetro mostraria mais tempo do que a partida inteira. */
+  function timerLeft(t, now){
+    if (!t.running) return Math.max(0, Math.min(t.duration, t.left));
+    return Math.max(0, Math.min(t.duration, t.endsAt - now));
+  }
+
+  function startTimer(t, now){
+    if (t.running) return t;
+    const left = Math.max(0, Math.min(t.duration, t.left));
+    if (left <= 0) return t;                       // zerado não arranca sozinho
+    return { ...t, running: true, endsAt: now + left, left };
+  }
+
+  function pauseTimer(t, now){
+    if (!t.running) return t;
+    return { ...t, running: false, endsAt: null, left: timerLeft(t, now) };
+  }
+
+  function resetTimer(t){
+    return { ...t, running: false, endsAt: null, left: t.duration };
+  }
+
+  /* Trocar a duração zera a contagem: mudar de 10 para 12 no meio
+     da partida e manter o restante antigo confunde quem está olhando. */
+  function setDuration(t, duration){
+    return newTimer(duration);
+  }
+
+  const timerDone = (t, now) => timerLeft(t, now) <= 0;
+
+  /* Para o aviso de "falta 1 minuto": verdadeiro só no instante em que
+     cruza a marca, para não disparar de novo a cada quadro. */
+  function crossed(t, markMs, beforeMs, nowMs){
+    return t.running && beforeMs > markMs && nowMs <= markMs;
+  }
+
+  function fmtClock(ms){
+    const total = Math.ceil(Math.max(0, ms) / 1000);
+    const m = Math.floor(total / 60), s = total % 60;
+    return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+
+  return { mulberry32, randomSeed, seedToCode, codeToSeed, shuffle,
+           strip, headerOf, isJunk, parse, draw, norm, sizeOf,
+           locate, swap, moveTo, toggleBench, roster, benchOf, totalOf,
+           MIN, newTimer, timerLeft, startTimer, pauseTimer, resetTimer,
+           setDuration, timerDone, crossed, fmtClock };
+})();
+
+
+
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const KEY = 'sorteio-times-v3';
+
+  const COLORS = [
+    { name:'VERMELHO', hex:'#ef4444' },
+    { name:'AZUL',     hex:'#3b82f6' },
+    { name:'VERDE',    hex:'#22c55e' },
+    { name:'AMARELO',  hex:'#eab308' },
+    { name:'ROXO',     hex:'#a855f7' },
+    { name:'LARANJA',  hex:'#f97316' },
+    { name:'BRANCO',   hex:'#e2e8f0' },
+    { name:'ROSA',     hex:'#ec4899' },
+  ];
+
+  let players = [];          // [{id,name,gk}]
+  let skipped = [];
+  let nTeams  = 2;
+  let lineUp  = 0;        // 0 = todos jogam, sem reserva
+  let teams   = null;        // resultado do sorteio
+  let seed    = null;
+  let edited  = false;       // true depois de mexer na mão
+  let picked  = null;        // id do jogador selecionado para troca
+
+  const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+  /* scrollIntoView com objeto de opções não existe em todo navegador
+     (Safari antigo só aceita booleano). Rolar é cosmético, então nunca
+     pode derrubar o fluxo. */
+  function scrollToEl(el){
+    if (!el || typeof el.scrollIntoView !== 'function') return;
+    try{ el.scrollIntoView({ behavior:'smooth', block:'start' }); }
+    catch(e){ try{ el.scrollIntoView(true); }catch(_){} }
+  }
+
+  /* ---------------- armazenamento ---------------- */
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify({players,skipped,nTeams,lineUp})); }catch(e){}
+  }
+  function load(){
+    try{
+      const d = JSON.parse(localStorage.getItem(KEY) || '{}');
+      if (Array.isArray(d.players)) players = d.players
+        .filter(p => p && typeof p.name === 'string' && p.name.trim())
+        .map(p => ({ id: p.id || uid(), name: String(p.name).slice(0,40), gk: !!p.gk }));
+      if (Array.isArray(d.skipped)) skipped = d.skipped.map(String);
+      if (Number.isFinite(d.nTeams)) nTeams = Math.max(2, Math.min(8, d.nTeams));
+      if (Number.isFinite(d.lineUp)) lineUp = Math.max(0, Math.min(7, d.lineUp));
+    }catch(e){ players = []; skipped = []; }
+  }
+
+  /* ---------------- jogadores ---------------- */
+  function addPlayer(name, gk){
+    const n = String(name || '').trim().slice(0,40);
+    if (!n || !/\p{L}/u.test(n)) return false;
+    if (players.some(p => Core.norm(p.name) === Core.norm(n))) return false;
+    players.push({ id: uid(), name: n, gk: !!gk });
+    return true;
+  }
+
+  function renderPlayers(){
+    const ul = $('#list');
+    ul.textContent = '';
+
+    if (!players.length){
+      const li = document.createElement('li');
+      li.className = 'none';
+      li.textContent = 'Nenhum jogador ainda. Cola a lista acima.';
+      ul.appendChild(li);
+    } else {
+      const groups = [['Goleiros', players.filter(p=>p.gk)], ['Linha', players.filter(p=>!p.gk)]];
+      groups.forEach(([label, arr]) => {
+        if (!arr.length) return;
+        const h = document.createElement('li');
+        h.className = 'hdr'; h.textContent = label + ' · ' + arr.length;
+        ul.appendChild(h);
+        arr.forEach((p, i) => ul.appendChild(playerRow(p, i + 1)));
+      });
+    }
+
+    $('#count').textContent = players.length;
+    $('#btnDraw').disabled = players.length < 2;
+    $('#st2').classList.toggle('done', players.length >= 2);
+    updateSplit();
+    renderSkipped();
+  }
+
+  function playerRow(p, i){
+    const li = document.createElement('li');
+    li.className = 'pl';
+
+    const idx = document.createElement('span');
+    idx.className = 'idx'; idx.textContent = i;
+
+    const nm = document.createElement('span');
+    nm.className = 'pname'; nm.textContent = p.name;
+    nm.title = 'Tocar para editar';
+    nm.tabIndex = 0;
+    const startEdit = () => {
+      if (nm.querySelector('input')) return;
+      const inp = document.createElement('input');
+      inp.type = 'text'; inp.value = p.name; inp.maxLength = 40; inp.style.width = '100%';
+      nm.textContent = ''; nm.appendChild(inp);
+      inp.focus(); inp.select();
+      let closed = false;
+      const commit = ok => {
+        if (closed) return; closed = true;
+        if (ok){
+          const v = inp.value.trim().slice(0,40);
+          const dup = players.some(x => x !== p && Core.norm(x.name) === Core.norm(v));
+          if (v && /\p{L}/u.test(v) && !dup) p.name = v;
+          else if (dup) toast('Já existe alguém com esse nome');
+        }
+        save(); renderPlayers(); if (teams) renderTeams();
+      };
+      inp.addEventListener('blur', () => commit(true));
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter'){ e.preventDefault(); commit(true); }
+        if (e.key === 'Escape'){ e.preventDefault(); commit(false); }
+      });
+    };
+    nm.addEventListener('click', startEdit);
+    nm.addEventListener('keydown', e => { if (e.key === 'Enter') startEdit(); });
+
+    const gk = document.createElement('button');
+    gk.type = 'button';
+    gk.className = 'gk' + (p.gk ? ' on' : '');
+    gk.textContent = 'GK';
+    gk.title = p.gk ? 'É goleiro' : 'Marcar como goleiro';
+    gk.setAttribute('aria-pressed', String(!!p.gk));
+    gk.addEventListener('click', () => { p.gk = !p.gk; save(); renderPlayers(); });
+
+    const rm = document.createElement('button');
+    rm.type = 'button'; rm.className = 'rm'; rm.innerHTML = '&times;';
+    rm.title = 'Remover ' + p.name;
+    rm.setAttribute('aria-label', 'Remover ' + p.name);
+    rm.addEventListener('click', () => {
+      players = players.filter(x => x.id !== p.id);
+      save(); renderPlayers();
+    });
+
+    li.append(idx, nm, gk, rm);
+    return li;
+  }
+
+  function renderSkipped(){
+    const box = $('#skipBox');
+    if (!skipped.length){ box.hidden = true; return; }
+    box.hidden = false;
+    $('#skipSum').textContent = skipped.length === 1
+      ? '1 linha ignorada' : skipped.length + ' linhas ignoradas';
+    $('#skipList').textContent = skipped.join('\n');
+  }
+
+  function updateSplit(){
+    const el = $('#split');
+    $('#nTeams').textContent = nTeams;
+    $('#dec').disabled = nTeams <= 2;
+    $('#inc').disabled = nTeams >= 8;
+    [...$('#lineUp').querySelectorAll('button')].forEach(b =>
+      b.setAttribute('aria-pressed', String(+b.dataset.n === lineUp)));
+
+    if (!players.length){ el.textContent = ''; return; }
+
+    const gks = players.filter(p => p.gk).length;
+    const linha = players.length - gks;
+
+    let txt;
+    if (!lineUp){
+      const base = Math.floor(linha / nTeams), extra = linha % nTeams;
+      txt = extra ? `${base} ou ${base + 1} na linha por time` : `${base} na linha por time`;
+    } else {
+      const cabe = Math.min(lineUp, Math.floor(linha / nTeams));
+      const emCampo = cabe * nTeams;
+      const sobra = linha - emCampo;
+      const porTime = Math.floor(sobra / nTeams), resto = sobra % nTeams;
+      if (cabe < lineUp){
+        txt = `só dá para ${cabe} na linha com ${linha} jogadores de linha`;
+      } else if (!sobra){
+        txt = `${cabe} na linha, sem reserva`;
+      } else if (resto){
+        txt = `${cabe} na linha, ${porTime + 1} reserva em ${resto} time e ${porTime} nos outros`;
+      } else {
+        txt = `${cabe} na linha e ${porTime} reserva por time`;
+      }
+    }
+    txt += gks
+      ? ` · ${gks} goleiro${gks > 1 ? 's' : ''} para ${nTeams} times${gks < nTeams ? ' (vai faltar)' : ''}`
+      : ' · sem goleiro marcado';
+    el.textContent = txt;
+  }
+
+  /* ---------------- sorteio ---------------- */
+  function doDraw(){
+    if (players.length < 2) return;
+    seed = Core.randomSeed();
+    teams = Core.draw(players, nTeams, seed, lineUp);
+    edited = false; picked = null;
+    $('#st3').classList.add('done');
+    renderTeams();
+    scrollToEl($('#result'));
+  }
+
+  const colorOf = i => COLORS[i % COLORS.length];
+
+  function renderTeams(){
+    const root = $('#result');
+    root.textContent = '';
+    if (!teams) return;
+
+    const grid = document.createElement('div');
+    grid.className = 'teams';
+
+    teams.forEach((t, ti) => {
+      const c = colorOf(ti);
+      const card = document.createElement('div');
+      card.className = 'team target';
+      card.style.setProperty('--tc', c.hex);
+      card.dataset.team = ti;
+
+      const th = document.createElement('div');
+      th.className = 'th';
+      const dot = document.createElement('i'); dot.className = 'dot';
+      const name = document.createElement('strong'); name.textContent = 'TIME ' + c.name;
+      const nb = Core.benchOf(t);
+      const cnt = document.createElement('span');
+      cnt.textContent = t.line.length + ' na linha' + (nb ? ' · ' + nb + ' reserva' + (nb > 1 ? 's' : '') : '');
+      th.append(dot, name, cnt);
+
+      const ol = document.createElement('ol');
+      if (t.gk) ol.appendChild(playerChip(t.gk, 'gk'));
+      t.line.forEach(p => ol.appendChild(playerChip(p, 'line')));
+      if (!Core.totalOf(t)){
+        const li = document.createElement('li');
+        li.style.cssText = 'color:var(--muted);font-size:13px;cursor:default';
+        li.textContent = 'vazio';
+        ol.appendChild(li);
+      }
+
+      card.append(th, ol);
+
+      if (nb){
+        const bh = document.createElement('div');
+        bh.className = 'benchhead';
+        bh.textContent = nb > 1 ? 'Reservas' : 'Reserva';
+        const bl = document.createElement('ol');
+        bl.className = 'benchlist';
+        t.bench.forEach(p => bl.appendChild(playerChip(p, 'bench')));
+        card.append(bh, bl);
+      }
+      grid.appendChild(card);
+    });
+
+    root.appendChild(grid);
+
+    /* semente / aviso de edição */
+    const info = document.createElement('p');
+    info.className = 'seed';
+    if (edited){
+      info.textContent = 'Times ajustados na mão depois do sorteio';
+    } else {
+      info.append(document.createTextNode('Sorteio'));
+      const code = document.createElement('code');
+      code.textContent = Core.seedToCode(seed);
+      info.appendChild(code);
+      const nota = document.createElement('span');     // cai na linha de baixo
+      nota.className = 'seednote';
+      nota.textContent = 'mesma lista e mesmo código dão o mesmo resultado';
+      info.appendChild(nota);
+    }
+    root.appendChild(info);
+
+    const bar = document.createElement('div');
+    bar.className = 'toolbar';
+    bar.appendChild(mkBtn('Sortear de novo', 'primary', doDraw));
+    bar.appendChild(mkBtn('Copiar times', '', copyTeams));
+    if (navigator.share) bar.appendChild(mkBtn('Compartilhar', '', shareTeams));
+    root.appendChild(bar);
+
+    const tip = document.createElement('p');
+    tip.className = 'hint';
+    tip.style.textAlign = 'center';
+    tip.textContent = 'Para ajustar na mão, toque num jogador e depois em outro jogador para trocar, ou no cartão de outro time para mover.';
+    root.appendChild(tip);
+
+    highlightPicked();
+  }
+
+  function playerChip(p, tipo){
+    const li = document.createElement('li');
+    li.dataset.id = p.id;
+    if (tipo === 'gk') li.classList.add('keeper');
+    if (tipo === 'bench') li.classList.add('sub');
+    const nm = document.createElement('span');
+    nm.className = 'nm'; nm.textContent = p.name;
+    li.appendChild(nm);
+    if (tipo === 'gk'){            // o banco ja tem o titulo 'Reserva' em cima
+      const tag = document.createElement('span');
+      tag.className = 'tag'; tag.textContent = 'GK';
+      li.appendChild(tag);
+    }
+    return li;
+  }
+
+  function mkBtn(label, cls, fn){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = cls; b.textContent = label;
+    b.addEventListener('click', fn);
+    return b;
+  }
+
+  /* ---------------- edição dos times ----------------
+     A lógica de trocar e mover mora no Core, coberta por teste de fuzzing
+     que garante que nenhuma sequência de operações perde ou duplica jogador. */
+  function highlightPicked(){
+    document.querySelectorAll('.team ol li').forEach(li =>
+      li.classList.toggle('picked', !!picked && li.dataset.id === picked));
+    const bar = $('#swapbar');
+    if (picked){
+      const loc = teams ? Core.locate(teams, picked) : null;
+      const p = !loc ? null
+        : loc.list === 'gk' ? teams[loc.ti].gk
+        : teams[loc.ti][loc.list][loc.idx];
+      if (!p){ picked = null; bar.classList.remove('show'); bar.hidden = true; return; }
+      $('#swapName').textContent = p.name;
+      bar.hidden = false;
+      requestAnimationFrame(() => bar.classList.add('show'));
+    } else {
+      bar.classList.remove('show');
+      setTimeout(() => { if (!picked) bar.hidden = true; }, 220);
+    }
+  }
+
+  // delegação: funciona para qualquer time renderizado depois
+  $('#result').addEventListener('click', e => {
+    if (!teams) return;
+    const chip = e.target.closest('.team ol li[data-id]');
+    if (chip){
+      const id = chip.dataset.id;
+      if (!picked) picked = id;
+      else if (picked === id) picked = null;
+      else {
+        if (Core.swap(teams, picked, id)) edited = true;
+        picked = null; renderTeams(); return;
+      }
+      highlightPicked();
+      return;
+    }
+    const card = e.target.closest('.team');
+    if (card && picked){
+      const moved = Core.moveTo(teams, picked, +card.dataset.team, lineUp);
+      if (moved) edited = true;
+      picked = null;
+      if (moved) renderTeams(); else highlightPicked();
+    }
+  });
+
+  $('#swapCancel').addEventListener('click', () => { picked = null; highlightPicked(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && picked){ picked = null; highlightPicked(); }
+  });
+
+  /* ---------------- saída ---------------- */
+  function teamsText(){
+    if (!teams) return '';
+    const out = ['*TIMES DE HOJE*'];
+    teams.forEach((t, i) => {
+      out.push('', '*TIME ' + colorOf(i).name + '*');
+      if (t.gk) out.push(t.gk.name + ' (GK)');
+      t.line.forEach((p, j) => out.push((j + 1) + '. ' + p.name));
+      (t.bench || []).forEach(p => out.push('Reserva ' + p.name));
+    });
+    out.push('', edited ? 'Times ajustados na mão' : 'Sorteio ' + Core.seedToCode(seed));
+    return out.join('\n');
+  }
+
+  async function copyTeams(){
+    const txt = teamsText();
+    try{
+      await navigator.clipboard.writeText(txt);
+      toast('Times copiados');
+    }catch(e){
+      // clipboard API falha fora de https ou sem permissão
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.setAttribute('readonly','');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.select(); ta.setSelectionRange(0, txt.length);
+      let ok = false;
+      try{ ok = document.execCommand('copy'); }catch(_){}
+      ta.remove();
+      toast(ok ? 'Times copiados' : 'Não consegui copiar');
+    }
+  }
+
+  async function shareTeams(){
+    try{ await navigator.share({ text: teamsText() }); }
+    catch(e){ if (e && e.name !== 'AbortError') copyTeams(); }
+  }
+
+  let tt;
+  function toast(msg){
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(tt);
+    tt = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  /* ---------------- passo 1 ---------------- */
+  function collapsePaste(on){
+    $('#pasteBody').hidden = on;
+    $('#btnToggle').hidden = !on;
+    $('#st1').classList.toggle('done', on);
+  }
+
+  $('#btnRead').addEventListener('click', () => {
+    const txt = $('#paste').value;
+    if (!txt.trim()){ toast('Cola a lista primeiro'); return; }
+    const r = Core.parse(txt);
+    if (!r.players.length){
+      skipped = r.skipped; renderSkipped();
+      toast('Nenhum nome reconhecido');
+      return;
+    }
+    if (players.length && !confirm('Isso substitui a lista atual de ' + players.length + ' jogadores. Continuar?')) return;
+    players = []; skipped = r.skipped;
+    r.players.forEach(p => addPlayer(p.name, p.gk));
+    teams = null; picked = null; edited = false;
+    $('#result').textContent = '';
+    $('#st3').classList.remove('done');
+    save(); renderPlayers(); collapsePaste(true);
+    toast(players.length + ' jogadores na lista');
+  });
+
+  $('#btnToggle').addEventListener('click', () => collapsePaste(false));
+  $('#btnClearPaste').addEventListener('click', () => { $('#paste').value = ''; $('#paste').focus(); });
+
+  $('#formAdd').addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = $('#single');
+    const v = inp.value;
+    if (addPlayer(v, false)){ save(); renderPlayers(); }
+    else if (v.trim()) toast('Esse já está na lista');
+    inp.value = ''; inp.focus();
+  });
+
+  $('#btnClearAll').addEventListener('click', () => {
+    if (!players.length) return;
+    if (!confirm('Apagar os ' + players.length + ' jogadores?')) return;
+    players = []; skipped = []; teams = null; picked = null;
+    $('#result').textContent = '';
+    $('#st3').classList.remove('done');
+    collapsePaste(false);
+    save(); renderPlayers();
+  });
+
+  $('#lineUp').addEventListener('click', e => {
+    const b = e.target.closest('button[data-n]');
+    if (!b) return;
+    const n = parseInt(b.dataset.n, 10);
+    if (!Number.isFinite(n)) return;
+    lineUp = n;
+    save(); updateSplit();
+  });
+
+  $('#dec').addEventListener('click', () => { nTeams = Math.max(2, nTeams - 1); save(); updateSplit(); });
+  $('#inc').addEventListener('click', () => { nTeams = Math.min(8, nTeams + 1); save(); updateSplit(); });
+  $('#btnDraw').addEventListener('click', doDraw);
+
+
+  /* ================= NAVEGAÇÃO ENTRE AS TELAS ================= */
+  const VIEWS = { times:['tabTimes','viewTimes'], tempo:['tabTempo','viewTempo'] };
+  function showView(name){
+    if (!VIEWS[name]) name = 'times';
+    Object.entries(VIEWS).forEach(([k,[tab,view]]) => {
+      const on = k === name;
+      $('#'+tab).setAttribute('aria-selected', String(on));
+      $('#'+view).hidden = !on;
+    });
+    try{ if (location.hash.slice(1) !== name) history.replaceState(null,'','#'+name); }catch(e){}
+    if (name === 'tempo') paintClock();
+  }
+  $('#tabTimes').addEventListener('click', () => showView('times'));
+  $('#tabTempo').addEventListener('click', () => showView('tempo'));
+  window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
+
+  /* ================= SOM =================
+     Web Audio gera os bipes, sem arquivo para baixar. No celular o contexto
+     nasce suspenso e só liga depois de um toque do usuário, por isso toda
+     ação de botão chama wakeAudio. */
+  let actx = null, soundOn = true, alarmTimer = null;
+
+  function wakeAudio(){
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    }catch(e){ return null; }
+  }
+
+  function beep(freq, dur, delay, vol){
+    const ac = wakeAudio();
+    if (!ac) return;
+    try{
+      const t0 = ac.currentTime + (delay || 0);
+      const osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, t0);
+      // sobe e desce o volume: corte seco estala no alto-falante
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.5, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.03);
+    }catch(e){}
+  }
+
+  const buzz = ms => { try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} };
+
+  /* Além do alarme disparado pela página, agendo os bipes no relógio do
+     próprio Web Audio assim que a contagem começa. O relógio de áudio não
+     depende dos timers da página, então o apito ainda sai em alguns casos
+     em que o navegador congelou tudo com a tela apagada. Não é garantido
+     (vários celulares suspendem o áudio em segundo plano), por isso é
+     reforço, nunca o único caminho. */
+  let agendados = [];
+  function scheduleEndBeeps(secs){
+    cancelScheduled();
+    if (!soundOn || secs <= 0 || secs > 3600) return;
+    const ac = wakeAudio();
+    if (!ac) return;
+    try{
+      for (let r = 0; r < 4; r++){                 // repete 4 vezes
+        [0, .22, .44].forEach((d, i) => {
+          const t0 = ac.currentTime + secs + r * 1.6 + d;
+          const osc = ac.createOscillator(), g = ac.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(i === 2 ? 1320 : 990, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(.55, t0 + .012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + .17);
+          osc.connect(g); g.connect(ac.destination);
+          osc.start(t0); osc.stop(t0 + .2);
+          agendados.push(osc);
+        });
+      }
+    }catch(e){}
+  }
+  function cancelScheduled(){
+    agendados.forEach(o => { try{ o.stop(); }catch(e){} });
+    agendados = [];
+  }
+
+  function playAlarmOnce(){
+    if (!soundOn) return;
+    [0, .22, .44].forEach((d,i) => beep(i === 2 ? 1320 : 990, .17, d, .55));
+    buzz([250,120,250,120,400]);
+  }
+  function startAlarm(){
+    stopAlarmSound();
+    playAlarmOnce();
+    alarmTimer = setInterval(playAlarmOnce, 1600);   // repete até alguém parar
+  }
+  function stopAlarmSound(){
+    if (alarmTimer){ clearInterval(alarmTimer); alarmTimer = null; }
+  }
+
+  /* ================= CRONÔMETRO ================= */
+  const TKEY = 'sorteio-tempo-v1';
+  let timer = Core.newTimer(10 * Core.MIN);
+  let lastLeft = timer.duration;
+  let ringing = false;
+  let raf = null, wakeLock = null;
+
+  function saveTimer(){
+    try{ localStorage.setItem(TKEY, JSON.stringify({ timer, soundOn })); }catch(e){}
+  }
+  function loadTimer(){
+    try{
+      const d = JSON.parse(localStorage.getItem(TKEY) || '{}');
+      if (typeof d.soundOn === 'boolean') soundOn = d.soundOn;
+      const t = d.timer;
+      if (t && Number.isFinite(t.duration)){
+        timer = Core.newTimer(t.duration);
+        // uma contagem em andamento sobrevive a um refresh sem querer
+        if (t.running && Number.isFinite(t.endsAt) && t.endsAt > Date.now()){
+          timer = { ...timer, running:true, endsAt:t.endsAt, left:Math.max(0, t.endsAt - Date.now()) };
+        } else if (!t.running && Number.isFinite(t.left)){
+          timer = { ...timer, left: Math.max(0, Math.min(timer.duration, t.left)) };
+        }
+      }
+    }catch(e){}
+    lastLeft = Core.timerLeft(timer, Date.now());
+  }
+
+  /* A tela não pode apagar durante a partida, senão o reserva perde a conta.
+     Nem todo navegador tem a API, e ela cai sozinha ao trocar de aba. */
+  async function keepAwake(on){
+    try{
+      if (on){
+        if (!wakeLock && navigator.wakeLock && document.visibilityState === 'visible'){
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+      } else if (wakeLock){
+        const w = wakeLock; wakeLock = null; await w.release();
+      }
+    }catch(e){ wakeLock = null; }
+  }
+
+  const CIRC = 2 * Math.PI * 52;        // raio 52 no viewBox do anel
+
+  function paintClock(){
+    const now = Date.now();
+    const left = Core.timerLeft(timer, now);
+    const frac = timer.duration > 0 ? left / timer.duration : 0;
+
+    $('#clock').textContent = Core.fmtClock(left);
+    // zerado mostra o anel cheio em vermelho: com dashoffset total sobraria
+    // so a pontinha arredondada do traco, que parece defeito
+    $('#bar').setAttribute('stroke-dashoffset', String(left <= 0 ? 0 : CIRC * (1 - frac)));
+
+    const dial = $('#dial');
+    dial.classList.toggle('warn', left > 0 && left <= Core.MIN);
+    dial.classList.toggle('over', left <= 0);
+
+    $('#clockState').textContent = left <= 0 ? 'acabou'
+      : timer.running ? 'rodando' : (left < timer.duration ? 'pausado' : 'pronto');
+    $('#btnPlay').textContent = timer.running ? 'Pausar'
+      : left <= 0 ? 'De novo'
+      : left < timer.duration ? 'Continuar' : 'Começar';
+    $('#btnPlay').disabled = false;
+    document.title = timer.running ? Core.fmtClock(left) + ' · Sorteio de Times' : 'Sorteio de Times';
+  }
+
+  function tick(){
+    const now = Date.now();
+    const left = Core.timerLeft(timer, now);
+
+    if (Core.crossed(timer, Core.MIN, lastLeft, left) && soundOn){
+      beep(760, .13, 0, .35); buzz(120);          // falta 1 minuto
+    }
+    if (timer.running && left <= 0){
+      timer = Core.pauseTimer(timer, now);
+      cancelScheduled();
+      fireAlarm();
+    }
+    lastLeft = left;
+    paintClock();
+    raf = timer.running ? requestAnimationFrame(tick) : null;
+    if (!timer.running) { keepAwake(false); saveTimer(); }
+  }
+
+  function run(){
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function fireAlarm(){
+    ringing = true;
+    const a = $('#alarm');
+    a.hidden = false;
+    document.body.classList.add('alarming');
+    requestAnimationFrame(() => a.classList.add('show'));
+    startAlarm();
+    saveTimer();
+  }
+
+  function clearAlarm(){
+    ringing = false;
+    stopAlarmSound();
+    const a = $('#alarm');
+    a.classList.remove('show');
+    document.body.classList.remove('alarming');
+    setTimeout(() => { if (!ringing) a.hidden = true; }, 260);
+  }
+
+  $('#btnStopAlarm').addEventListener('click', () => { wakeAudio(); clearAlarm(); });
+
+  $('#btnPlay').addEventListener('click', () => {
+    wakeAudio();
+    clearAlarm();
+    const now = Date.now();
+    if (timer.running){
+      timer = Core.pauseTimer(timer, now);
+      cancelScheduled();
+      keepAwake(false);
+    } else {
+      // depois do apito, um toque so ja rearma para a proxima partida
+      if (Core.timerLeft(timer, now) <= 0) timer = Core.resetTimer(timer);
+      timer = Core.startTimer(timer, now);
+      lastLeft = Core.timerLeft(timer, now);
+      scheduleEndBeeps(Core.timerLeft(timer, now) / 1000);
+      keepAwake(true);
+      run();
+    }
+    saveTimer(); paintClock();
+  });
+
+  $('#btnReset').addEventListener('click', () => {
+    wakeAudio(); clearAlarm();
+    timer = Core.resetTimer(timer);
+    lastLeft = timer.duration;
+    cancelScheduled();
+    keepAwake(false);
+    saveTimer(); paintClock();
+  });
+
+  $('#presets').addEventListener('click', e => {
+    const b = e.target.closest('button[data-min]');
+    if (!b) return;
+    wakeAudio(); clearAlarm();
+    const min = parseInt(b.dataset.min, 10);
+    if (!Number.isFinite(min)) return;
+    timer = Core.setDuration(timer, min * Core.MIN);
+    lastLeft = timer.duration;
+    cancelScheduled();
+    keepAwake(false);
+    [...$('#presets').querySelectorAll('button')].forEach(x =>
+      x.setAttribute('aria-pressed', String(x === b)));
+    saveTimer(); paintClock();
+  });
+
+  function paintSound(){
+    $('#btnSound').textContent = soundOn ? 'Alarme ligado' : 'Alarme desligado';
+    $('#btnSound').setAttribute('aria-pressed', String(soundOn));
+  }
+  $('#btnSound').addEventListener('click', () => {
+    soundOn = !soundOn;
+    wakeAudio();
+    if (soundOn) beep(990, .12, 0, .4); else { stopAlarmSound(); cancelScheduled(); }
+    paintSound(); saveTimer();
+  });
+  $('#btnTest').addEventListener('click', () => { wakeAudio(); playAlarmOnce(); });
+
+  /* Ao voltar para a aba, recalcula do relógio: o navegador pode ter
+     congelado a página inteira enquanto a tela estava apagada. */
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const left = Core.timerLeft(timer, Date.now());
+    if (timer.running && left <= 0){
+      timer = Core.pauseTimer(timer, Date.now());
+      fireAlarm();
+    } else if (timer.running){
+      keepAwake(true); run();
+    }
+    paintClock();
+  });
+
+  loadTimer();
+  paintSound();
+  load();
+  renderPlayers();
+  if (players.length) collapsePaste(true);
+  showView(location.hash.slice(1) || 'times');
+  paintClock();
+  if (timer.running) run();
+})();
+</script>
+</body>
+</html>
